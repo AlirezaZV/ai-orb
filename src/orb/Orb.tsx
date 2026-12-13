@@ -25,8 +25,13 @@ export interface OrbProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children
   /** Controlled state. Leave undefined to drive the orb through the ref instead. */
   state?: OrbState
   theme?: OrbTheme
-  /** 1–4 hex colours, e.g. ['#25e2f4', '#3d7ff8', '#8a4df6', '#e341d6']. */
+  /**
+   * Two hex colours give a two-tone brand orb (first on top, second below); 1, 3 or 4 give a gradient.
+   * Default: the --orb-main / --orb-second CSS variables (see orb.css).
+   */
   colors?: string | readonly string[]
+  /** Dark theme base colour, used between the two brand colours. Default: --orb-dark. */
+  darkColor?: string
   /** Orb radius in CSS px (default: responsive). */
   orbSize?: number
   /** Vertical position of the orb's centre, 0–1 of the element's height (default 0.42). */
@@ -77,6 +82,7 @@ export const Orb = forwardRef<OrbHandle, OrbProps>(function Orb(
     state,
     theme = 'auto',
     colors,
+    darkColor,
     orbSize,
     orbY,
     quality = 'auto',
@@ -98,7 +104,7 @@ export const Orb = forwardRef<OrbHandle, OrbProps>(function Orb(
   const colorKey = typeof colors === 'string' ? colors : (colors ?? []).join(' ')
 
   // values the engine starts with (later changes go through the effects below)
-  const initial = useRef({ state, dark, colors: colorKey, orbSize, orbY, quality, reflection })
+  const initial = useRef({ state, dark, colors: colorKey, darkColor, orbSize, orbY, quality, reflection })
 
   useLayoutEffect(() => {
     onChangeRef.current = onStateChange
@@ -120,7 +126,7 @@ export const Orb = forwardRef<OrbHandle, OrbProps>(function Orb(
     if (state) void engineRef.current?.setState(state)
   }, [state])
   useEffect(() => engineRef.current?.setDark(dark), [dark])
-  useEffect(() => engineRef.current?.setColors(colorKey), [colorKey])
+  useEffect(() => engineRef.current?.setColors(colorKey, darkColor), [colorKey, darkColor])
   useEffect(() => engineRef.current?.setLayout(orbSize, orbY), [orbSize, orbY])
   useEffect(() => engineRef.current?.setQuality(quality), [quality])
   useEffect(() => engineRef.current?.setReflection(reflection), [reflection])

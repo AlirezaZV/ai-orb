@@ -22,8 +22,14 @@ export interface OrbEngineOptions {
   /** Initial state. An awake state appears without the wake animation. */
   state?: OrbState
   dark?: boolean
-  /** 1–4 hex colours. */
+  /**
+   * Hex colours. Two colours give a two-tone brand orb (first on top, second below,
+   * kept apart by white in light mode and by `darkColor` in dark mode); 1, 3 or 4 give a gradient.
+   * Default: the --orb-main / --orb-second CSS variables on the host.
+   */
   colors?: string | readonly string[]
+  /** Dark theme base colour, used between the two brand colours. Default: --orb-dark. */
+  darkColor?: string
   /** Orb radius in CSS px (default: responsive). */
   orbSize?: number
   /** Vertical centre as a fraction of the host's height (default 0.42). */
@@ -54,7 +60,7 @@ interface Look {
 const LOOKS: Record<OrbAwakeState, Look> = {
   idle:      { scale: 1.00, warp: 0.30, spin: 0.22, twist: 0.00, glow: 0.55, hue:  0.00, bright: 1.00, think: 0, listen: 0, speak: 0, bob: 1.00 },
   listening: { scale: 1.05, warp: 0.34, spin: 0.34, twist: 0.00, glow: 0.85, hue: -0.07, bright: 1.05, think: 0, listen: 1, speak: 0, bob: 0.60 },
-  thinking:  { scale: 0.94, warp: 0.46, spin: 1.35, twist: 1.00, glow: 0.62, hue:  0.12, bright: 0.98, think: 1, listen: 0, speak: 0, bob: 0.35 },
+  thinking:  { scale: 0.94, warp: 0.46, spin: 1.35, twist: 1.00, glow: 0.62, hue:  0.06, bright: 0.98, think: 1, listen: 0, speak: 0, bob: 0.35 },
   speaking:  { scale: 1.00, warp: 0.32, spin: 0.55, twist: 0.15, glow: 0.78, hue: -0.02, bright: 1.06, think: 0, listen: 0, speak: 1, bob: 0.50 },
 }
 const LOOK_KEYS = Object.keys(LOOKS.idle) as (keyof Look)[]
@@ -73,7 +79,8 @@ const ORBITS = [
   { tilt: 0.9, az: 4.4, precess: 0.18, speed: 2.0, dir: 1 },
 ]
 
-const DEFAULT_COLORS = '#25e2f4 #3d7ff8 #8a4df6 #e341d6'
+// brand fallbacks when neither `colors` nor the CSS variables are set
+const FALLBACK = { main: '#1DA9C9', second: '#F35B14', dark: '#151522' }
 const TAU = Math.PI * 2
 
 type Ease = (t: number) => number
@@ -97,21 +104,29 @@ function hexToRgb(hex: string): Rgb | null {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
-/** 1–n hex colours → exactly 4 palette stops. */
-function parseColors(value?: string | readonly string[]): Rgb[] {
-  const raw = Array.isArray(value) ? value.join(' ') : (value as string | undefined) || DEFAULT_COLORS
-  let list = raw.split(/[\s,]+/).filter(Boolean).map(hexToRgb).filter((c): c is Rgb => c !== null)
-  if (!list.length) list = DEFAULT_COLORS.split(' ').map((c) => hexToRgb(c) as Rgb)
-  if (list.length === 1) return [list[0], list[0], list[0], list[0]]
+const WHITE: Rgb = [1, 1, 1]
+const mixRgb = (a: Rgb, b: Rgb, k: number): Rgb => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+
+function parseList(value?: string | readonly string[]): Rgb[] {
+  const raw = Array.isArray(value) ? value.join(' ') : ((value as string | undefined) ?? '')
+  return raw.split(/[\s,]+/).filter(Boolean).map(hexToRgb).filter((c): c is Rgb => c !== null)
+}
+
+/** Two colours make a two-tone palette; 1, 3 or 4+ are resampled into a 4-stop gradient. */
+type Palette = { kind: 'pair'; a: Rgb; b: Rgb } | { kind: 'stops'; stops: Rgb[] }
+
+function toPalette(list: Rgb[]): Palette {
+  if (list.length === 2) return { kind: 'pair', a: list[0], b: list[1] }
+  if (list.length === 1) return { kind: 'stops', stops: [list[0], list[0], list[0], list[0]] }
   const out: Rgb[] = []
   for (let i = 0; i < 4; i++) {
     const f = (i / 3) * (list.length - 1)
     const a = list[Math.floor(f)]
     const b = list[Math.min(Math.ceil(f), list.length - 1)]
     const k = f - Math.floor(f)
-    out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k])
+    out.push(mixRgb(a, b, k))
   }
-  return out
+  return { kind: 'stops', stops: out }
 }
 
 function mul3(a: number[], b: number[]): number[] {
@@ -286,7 +301,9 @@ export class OrbEngine {
     speaking: new FakeVoice({ pause: 0.16, min: 0.35, max: 1.0, bursty: false }),
     listening: new FakeVoice({ pause: 0.2, min: 0.2, max: 0.75, bursty: true }),
   }
-  private colors: Rgb[] = parseColors()
+  private palette: Palette = { kind: 'pair', a: hexToRgb(FALLBACK.main)!, b: hexToRgb(FALLBACK.second)! }
+  private darkBase: Rgb = hexToRgb(FALLBACK.dark)!
+  private darkColor?: string
   private quality: OrbQuality = 'auto'
   private reflection = true
   private orbSize?: number
@@ -304,7 +321,8 @@ export class OrbEngine {
     this.onChange = options.onChange
     this.darkTarget = options.dark ? 1 : 0
     this.S.dark = this.darkTarget
-    this.colors = parseColors(options.colors)
+    this.darkColor = options.darkColor
+    this.applyColors(options.colors)
     this.quality = options.quality ?? 'auto'
     this.reflection = options.reflection ?? true
     this.orbSize = options.orbSize
@@ -386,8 +404,9 @@ export class OrbEngine {
     this.kick()
   }
 
-  setColors(colors?: string | readonly string[]) {
-    this.colors = parseColors(colors)
+  setColors(colors?: string | readonly string[], darkColor?: string) {
+    this.darkColor = darkColor
+    this.applyColors(colors)
     this.kick()
   }
 
@@ -409,6 +428,16 @@ export class OrbEngine {
   setReflection(on: boolean) {
     this.reflection = on
     this.kick()
+  }
+
+  private applyColors(colors?: string | readonly string[]) {
+    const css = getComputedStyle(this.host)
+    const cssVar = (name: string) => css.getPropertyValue(name).trim()
+    let list = parseList(colors)
+    if (!list.length) list = parseList([cssVar('--orb-main'), cssVar('--orb-second')].filter(Boolean))
+    if (!list.length) list = parseList([FALLBACK.main, FALLBACK.second])
+    this.palette = toPalette(list)
+    this.darkBase = hexToRgb(this.darkColor || cssVar('--orb-dark') || FALLBACK.dark) ?? (hexToRgb(FALLBACK.dark) as Rgb)
   }
 
   destroy() {
@@ -877,10 +906,24 @@ export class OrbEngine {
     f1('uR', R)
     if (u.uRot) gl.uniformMatrix3fv(u.uRot, false, rotation(this.rot, this.spin, this.spin * 0.41 + 0.5, 0.3 * Math.sin(t * 0.13)))
     f3('uBlob', [0.08 * Math.sin(t * 0.31), 0.06 * Math.cos(t * 0.23) - 0.02, 0.08 * Math.sin(t * 0.19 + 1)])
-    f3('uPal0', this.colors[0])
-    f3('uPal1', this.colors[1])
-    f3('uPal2', this.colors[2])
-    f3('uPal3', this.colors[3])
+    // two-tone brand: white keeps the colours apart in light mode, the dark base in dark mode
+    const pal = this.palette
+    const stops: Rgb[] =
+      pal.kind === 'pair'
+        ? [
+            pal.a,
+            mixRgb(mixRgb(WHITE, pal.a, 0.06), mixRgb(this.darkBase, pal.a, 0.12), S.dark),
+            pal.b,
+            mixRgb(mixRgb(WHITE, pal.b, 0.06), mixRgb(this.darkBase, pal.b, 0.12), S.dark),
+          ]
+        : pal.stops
+    f3('uPal0', stops[0])
+    f3('uPal1', stops[1])
+    f3('uPal2', stops[2])
+    f3('uPal3', stops[3])
+    f1('uSpan', 0.76)
+    f1('uPair', pal.kind === 'pair' ? 1 : 0)
+    f1('uSplit', 0.78)
     f1('uDark', S.dark)
     f1('uWarp', S.warp + lv * (0.28 * sp + 0.12 * li))
     f1('uTwist', S.twist + (1 - P.fill) * 2.6)

@@ -1,5 +1,6 @@
 import type { OrbAwakeState, OrbState, OrbTheme } from '../orb'
 import { AutoIcon, IdleIcon, MicIcon, MoonIcon, SpeakIcon, SunIcon, ThinkIcon } from './Icons'
+import { LogoSymbol } from './LogoSymbol'
 
 const STATES = [
   { id: 'idle', label: 'Idle', key: '1', Icon: IdleIcon },
@@ -25,8 +26,8 @@ export function TopBar({ state, onPreview, theme, onTheme }: Props) {
   return (
     <header className="top">
       <div className="brand">
-        <span className="mark" aria-hidden="true" />
-        <span className="brand-name">Orb</span>
+        <LogoSymbol className="mark" />
+        <span className="brand-name">Smart Meeting</span>
         <span className="tag">UI preview</span>
       </div>
 

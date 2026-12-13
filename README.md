@@ -1,6 +1,8 @@
-# ai-orb
+# Smart Meeting · AI orb
 
-A glowing 3D voice-assistant orb, built as a Vite + React + TypeScript app. It's a glass sphere with liquid light inside, with light and dark themes and an animation for every step of a conversation: waking up, listening, thinking and answering.
+The voice assistant screen for **Smart Meeting**: a glowing 3D orb, built as a Vite + React + TypeScript app. It's a glass sphere with liquid light inside, in the Smart Meeting brand colours, with light and dark themes and an animation for every step of a conversation: waking up, listening, thinking and answering.
+
+![Smart Meeting logo](brand/logo/smart-meeting-logo.svg)
 
 It is UI only. Answers are canned and the voice levels are simulated. The orb is ready to be driven by a real assistant later (see [Connecting a real assistant](#connecting-a-real-assistant)).
 
@@ -38,12 +40,30 @@ Shortcuts: **Space** talk · **/** type · **1–4** states · **D** demo · **T
 | --- | --- |
 | Wake up | Light sweeps in from the bottom and runs around the screen edges, condenses into a ring, and blooms into an **empty glass sphere**. Liquid light then **swirls in and fills it** while a sheen of light passes over the glass. |
 | Idle | Slow churning liquid, gentle floating and breathing. |
-| Listening | Slightly larger and more cyan. Faint rings are drawn in towards the sphere and brighten with the incoming voice. |
-| Thinking | A small inhale, then the sphere turns more violet and the liquid twists into a fast vortex. **Three comets on tilted 3D orbits** circle it, passing behind and in front of the glass. |
+| Listening | Slightly larger and lighter teal. Faint rings are drawn in towards the sphere and brighten with the incoming voice. |
+| Thinking | A small inhale, then the liquid twists into a fast vortex. **Three comets on tilted 3D orbits** (two teal, one orange) circle it, passing behind and in front of the glass. |
 | Answering | Starts with a **sheen sweep and a little bounce**. Then the sphere pulses with the voice: it swells, the liquid churns, the glow reaches out in lobes that follow three voice bands, and a **ring of light leaves the sphere on each syllable**. |
 | Sleep | The liquid drains, the glass folds into a ring, and the ring expands back out to the screen edges and fades. |
 
 Everything is drawn by a single WebGL fragment shader in [src/orb/shader.ts](src/orb/shader.ts).
+
+## Brand colours
+
+| Colour | Hex | Where |
+| --- | --- | --- |
+| Main (teal) | `#1DA9C9` | the liquid, glow, rings, buttons and focus states |
+| Second (orange) | `#F35B14` | a small accent: the bottom of the liquid, one thinking comet, the answer rings, the speaker in the logo |
+| Dark | `#151522` | dark theme background, text in the light theme |
+
+They are three CSS variables at the top of [src/orb/orb.css](src/orb/orb.css): `--orb-main`, `--orb-second` and `--orb-dark`. The backgrounds, the UI and the orb's shader all read them, so changing those three lines rebrands everything.
+
+Teal and orange are opposite colours, and blending them directly turns brown. So the liquid keeps them apart: mostly teal, a thin band of white (light theme) or of the dark colour (dark theme), and a little orange at the bottom.
+
+## Logo and logo motion
+
+- [brand/logo](brand/logo): the logo, symbol and app icon as SVG and PNG, for light and dark backgrounds.
+- [brand/motion](brand/motion): animated symbol and full logo (MP4 and GIF on white, MP4 on the brand dark, WebM with transparency).
+- [motion/](motion): the Remotion project that builds all of them. See [motion/README.md](motion/README.md).
 
 ## Project structure
 
@@ -61,6 +81,10 @@ src/
   components/           top bar, captions, composer, icons
   App.tsx               the full-screen assistant screen
   app.css               app styles (follow the orb's light/dark theme)
+brand/
+  logo/                 logo files (SVG, PNG, app icon)
+  motion/               logo animations (MP4, GIF, WebM)
+motion/                 Remotion project for the logo files and animations
 ```
 
 ## Using the orb in another React project
@@ -93,7 +117,8 @@ In Next.js, put it in a `'use client'` component.
 | --- | --- | --- |
 | `state` | `'sleeping' \| 'idle' \| 'listening' \| 'thinking' \| 'speaking'` | uncontrolled |
 | `theme` | `'light' \| 'dark' \| 'auto'` | `'auto'` |
-| `colors` | 1–4 hex colours (string or array). Neighbouring hues blend best. | cyan · blue · violet · magenta |
+| `colors` | Two hex colours make a two-tone brand orb (main + accent); 1, 3 or 4 make a gradient | the `--orb-main` / `--orb-second` CSS variables |
+| `darkColor` | dark theme base colour, used between the two brand colours | `--orb-dark` |
 | `orbSize` | orb radius in CSS px | responsive (48–230) |
 | `orbY` | vertical centre, 0–1 of the element's height | `0.42` |
 | `quality` | `'auto' \| 'high' \| 'medium' \| 'low'` | `'auto'` (lowers resolution on slow devices) |
@@ -107,7 +132,7 @@ The handle (`ref`) also exposes `state`, `phase`, `level` (current voice level 0
 
 ### Styling
 
-- Override the backgrounds with `--orb-bg-light` and `--orb-bg-dark`.
+- Set the brand with `--orb-main`, `--orb-second` and `--orb-dark`. Override the backgrounds with `--orb-bg-light` and `--orb-bg-dark`.
 - The root gets `data-theme="light|dark"`, which is the resolved theme, so your overlay can follow it.
 - The root also gets `--orb-cx`, `--orb-cy` and `--orb-r`, so overlay content can line up with the sphere, for example `top: calc(var(--orb-cy) + var(--orb-r) * 1.7)`.
 

@@ -1,0 +1,29 @@
+{
+  "name": "smart-meeting-motion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart Meeting logo files and logo motion, written in TSX with Remotion",
+  "type": "module",
+  "scripts": {
+    "logo": "tsx scripts/build-logo.mts",
+    "studio": "remotion studio",
+    "render": "tsx scripts/render.mts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/opentype.js": "^1.3.10",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "opentype.js": "^2.0.2",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "~7.0.2"
+  }
+}

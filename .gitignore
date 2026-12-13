@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# logo motion: rendered frames, and ProRes MOVs (too heavy for git; re-render with npm run render)
+motion/out
+brand/motion/*.mov

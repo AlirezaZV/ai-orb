@@ -24,6 +24,9 @@ uniform vec3  uPal0;
 uniform vec3  uPal1;
 uniform vec3  uPal2;
 uniform vec3  uPal3;
+uniform float uSpan;     // gradient palettes: how far along the palette the liquid runs
+uniform float uPair;     // 1 = two-colour brand palette (uPal0 main, uPal1 bridge, uPal2 second)
+uniform float uSplit;    // two-colour: where the second colour takes over (higher = less of it)
 uniform float uDark;     // 0 light → 1 dark
 uniform float uWarp;     // liquid turbulence
 uniform float uTwist;    // vortex
@@ -75,6 +78,27 @@ vec3 pal(float s) {
   c = mix(c, uPal2, smoothstep(1.0, 2.0, s));
   c = mix(c, uPal3, smoothstep(2.0, 3.0, s));
   return mix(c, uPal0, smoothstep(3.0, 4.0, s));
+}
+
+// first → second brand colour; the muddy middle of the blend is replaced by the bridge colour
+vec3 twoTone(float k) {
+  return mix(mix(uPal0, uPal2, k), uPal1, (1.0 - abs(2.0 * k - 1.0)) * 0.85);
+}
+
+// liquid and glow colour: 0 = top … 1 = bottom of the sphere
+vec3 liquid(float s) {
+  s = clamp(s, 0.0, 1.0);
+  if (uPair < 0.5) return pal(s * uSpan);
+  // mostly the main colour (lighter towards the top), a little of the second at the bottom
+  vec3 c = twoTone(smoothstep(uSplit - 0.07, uSplit + 0.07, s));
+  return mix(mix(uPal0, vec3(1.0), 0.38 - 0.16 * uDark), c, smoothstep(0.0, 0.45, s));
+}
+
+// cyclic colour for the edge glow and the glass shimmer
+vec3 cycle(float s) {
+  if (uPair < 0.5) return pal(s);
+  s = fract(s);
+  return twoTone(smoothstep(0.6, 0.68, s) * (1.0 - smoothstep(0.86, 0.94, s)));
 }
 
 // soft, slowly churning blob of liquid light inside the sphere
@@ -129,13 +153,13 @@ vec4 orbBody(vec2 p, int steps, float soft, float jit, float spec, float refl) {
   vec4 v = volume(n, rd, len, steps, jit);
   float cov = v.w;
   float depth = clamp(0.5 - 0.5 * v.y, 0.0, 1.0);
-  vec3 fc = pal(clamp(v.x + uHue, 0.0, 0.76)) * (0.86 + 0.28 * (0.5 + 0.5 * v.z)) * uBright;
+  vec3 fc = liquid((v.x + uHue) * 1.32) * (0.86 + 0.28 * (0.5 + 0.5 * v.z)) * uBright;
 
   float rim = 1.0 - z;
   float fres = rim * rim * rim;
   float frost = pow(rim, 1.6);
-  vec3 irid = 0.5 + 0.5 * cos(TAU * (fres * 0.8 + ang * 0.159 + uTime * 0.05 + vec3(0.0, 0.33, 0.67)));
-  vec3 tint = pal(0.38 - 0.3 * pn.y + uHue);
+  vec3 irid = cycle(fres * 0.8 + ang * 0.159 + uTime * 0.05);
+  vec3 tint = liquid((0.38 - 0.3 * pn.y + uHue) * 1.32);
 
   // light: milky frosted glass holding coloured liquid
   vec3 milk = vec3(1.0, 0.996, 1.0);
@@ -232,10 +256,10 @@ void main() {
     }
     float reach = 1.0 + 0.8 * max(eq, 0.0);
 
-    vec3 auraC = pal(0.36 - 0.3 * p.y / max(r, 1e-3) + uHue + 0.05 * sin(uTime * 0.6 + ang));
+    vec3 auraC = liquid((0.36 - 0.3 * p.y / max(r, 1e-3) + uHue + 0.05 * sin(uTime * 0.6 + ang)) * 1.32);
     // pool of light on the floor (dark)
     float fy = (p.y - uFloor) * 5.0;
-    addGlow(C, pal(0.55 + uHue), exp(-(p.x * p.x * 1.1 + fy * fy)) * uDark * uGlow * 0.3);
+    addGlow(C, liquid(0.5 + uHue), exp(-(p.x * p.x * 1.1 + fy * fy)) * uDark * uGlow * 0.3);
     // aura + soft rim bloom
     addGlow(C, auraC, exp(-outside * mix(3.4, 2.1, uDark) / reach) * uGlow * mix(0.16, 0.5, uDark) * max(1.0 + eq, 0.3) * inBox);
     addGlow(C, mix(vec3(1.0), auraC, uDark * 0.7), exp(-outside * 18.0 / reach) * mix(0.7, 0.35, uDark));
@@ -251,13 +275,13 @@ void main() {
         rip += exp(-x * x) * fade;
       }
       rip *= uListen * (0.35 + 0.9 * uLevel);
-      addGlow(C, pal(0.1 + uHue + 0.06 * sin(ang * 2.0 + uTime)), rip * mix(0.16, 0.32, uDark));
+      addGlow(C, liquid((0.1 + uHue + 0.06 * sin(ang * 2.0 + uTime)) * 1.32), rip * mix(0.16, 0.32, uDark));
     }
 
     // speaking: rings of light pushed out on syllables
     if (uSpeak > 0.001) {
       float sr = ring(r, uRipA.x, uRipS.x) + ring(r, uRipA.y, uRipS.y) + ring(r, uRipA.z, uRipS.z);
-      addGlow(C, pal(0.28 + uHue + 0.06 * sin(ang + uTime)), sr * uSpeak * mix(0.25, 0.45, uDark) * inBox);
+      addGlow(C, liquid(0.55 + 0.4 * sin(ang + uTime)), sr * uSpeak * mix(0.25, 0.45, uDark) * inBox);
     }
 
     // thinking: three comets on tilted orbits, passing behind and in front of the sphere
@@ -267,9 +291,9 @@ void main() {
       vec2 o0 = orbit(p, uOrbU0, uOrbV0, uOrbHead.x);
       vec2 o1 = orbit(p, uOrbU1, uOrbV1, uOrbHead.y);
       vec2 o2 = orbit(p, uOrbU2, uOrbV2, uOrbHead.z);
-      vec3 c0 = pal(0.10 + uHue);
-      vec3 c1 = pal(0.40 + uHue);
-      vec3 c2 = pal(0.68 + uHue);
+      vec3 c0 = liquid(0.05);
+      vec3 c1 = liquid(0.95);
+      vec3 c2 = mix(liquid(0.0), vec3(1.0), 0.45);
       float f0 = smoothstep(-0.08, 0.08, o0.y);
       float f1 = smoothstep(-0.08, 0.08, o1.y);
       float f2 = smoothstep(-0.08, 0.08, o2.y);
@@ -292,7 +316,7 @@ void main() {
 
   // bloom when the sphere materialises / an answer starts
   if (uFlash > 0.001) {
-    addGlow(C, mix(vec3(1.0), pal(0.3 + uHue), 0.35), exp(-r * r * 0.8) * inBox * uFlash * 0.9);
+    addGlow(C, mix(vec3(1.0), liquid(0.4), 0.35), exp(-r * r * 0.8) * inBox * uFlash * 0.9);
   }
 
   // wake glow: hugs the screen edges, then condenses into the orb's rim
@@ -312,7 +336,7 @@ void main() {
     vec2 qb = fc - c0;
     float lim = uReveal * (PI + 0.7);
     g *= 1.0 - smoothstep(lim - 0.7, lim, abs(atan(qb.x, -qb.y + 1e-6)));
-    addGlow(C, pal(a2 / TAU + uTime * 0.16), g * uEdge * mix(0.9, 1.0, uDark));
+    addGlow(C, cycle(a2 / TAU + uTime * 0.16), g * uEdge * mix(0.9, 1.0, uDark));
   }
 
   float any = step(0.0005, C.a + C.r + C.g + C.b);
