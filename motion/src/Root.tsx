@@ -12,13 +12,13 @@ const BACKGROUNDS: [string, Background][] = [
   ['Transparent', 'transparent'],
 ]
 
-// Each animation is registered on white (MP4/GIF), on the brand dark (MP4) and transparent (MOV/WebM).
+// Each S.Meet animation is registered on white (MP4/GIF), on the brand dark (MP4) and transparent (MOV/WebM).
 export const RemotionRoot: React.FC = () => (
   <>
     {BACKGROUNDS.map(([suffix, background]) => (
       <React.Fragment key={background}>
         <Composition
-          id={`SmartMeetingSymbol${suffix}`}
+          id={`SMeetSymbol${suffix}`}
           component={SymbolMotion}
           width={1000}
           height={1000}
@@ -27,7 +27,7 @@ export const RemotionRoot: React.FC = () => (
           defaultProps={{ background }}
         />
         <Composition
-          id={`SmartMeetingLogo${suffix}`}
+          id={`SMeetLogo${suffix}`}
           component={LogoMotion}
           width={1920}
           height={1080}

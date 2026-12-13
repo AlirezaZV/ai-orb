@@ -1,8 +1,8 @@
-# Smart Meeting · AI orb
+# S.Meet · AI orb
 
-The voice assistant screen for **Smart Meeting**: a glowing 3D orb, built as a Vite + React + TypeScript app. It's a glass sphere with liquid light inside, in the Smart Meeting brand colours, with light and dark themes and an animation for every step of a conversation: waking up, listening, thinking and answering.
+The voice assistant screen for **S.Meet**, *a Smart meeting*: a glowing 3D orb, built as a Vite + React + TypeScript app. It's a glass sphere with liquid light inside, in the S.Meet brand colours, with light and dark themes and an animation for every step of a conversation: waking up, listening, thinking and answering.
 
-![Smart Meeting logo](brand/logo/smart-meeting-logo.svg)
+![S.Meet — a Smart meeting](brand/logo/s-meet-logo.svg)
 
 It is UI only. Answers are canned and the voice levels are simulated. The orb is ready to be driven by a real assistant later (see [Connecting a real assistant](#connecting-a-real-assistant)).
 
@@ -52,7 +52,7 @@ Everything is drawn by a single WebGL fragment shader in [src/orb/shader.ts](src
 | Colour | Hex | Where |
 | --- | --- | --- |
 | Main (teal) | `#1DA9C9` | the liquid, glow, rings, buttons and focus states |
-| Second (orange) | `#F35B14` | a small accent: the bottom of the liquid, one thinking comet, the answer rings, the speaker in the logo |
+| Second (orange) | `#F35B14` | a small accent: the bottom of the liquid, one thinking comet, the answer rings, the speaker and the dot in the logo |
 | Dark | `#151522` | dark theme background, text in the light theme |
 
 They are three CSS variables at the top of [src/orb/orb.css](src/orb/orb.css): `--orb-main`, `--orb-second` and `--orb-dark`. The backgrounds, the UI and the orb's shader all read them, so changing those three lines rebrands everything.
@@ -61,7 +61,7 @@ Teal and orange are opposite colours, and blending them directly turns brown. So
 
 ## Logo and logo motion
 
-- [brand/logo](brand/logo): the logo, symbol and app icon as SVG and PNG, for light and dark backgrounds.
+- [brand/logo](brand/logo): the horizontal and stacked logo (with the slogan), the symbol and the app icon, as SVG and PNG, for light and dark backgrounds.
 - [brand/motion](brand/motion): animated symbol and full logo (MP4 and GIF on white, MP4 on the brand dark, WebM with transparency).
 - [motion/](motion): the Remotion project that builds all of them. See [motion/README.md](motion/README.md).
 

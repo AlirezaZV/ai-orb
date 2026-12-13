@@ -1,12 +1,12 @@
 /**
  * Renders the compositions and encodes them into ../brand/motion:
  *
- *   smart-meeting-symbol.mp4 / .gif                     1000x1000 on white
- *   smart-meeting-logo.mp4 / .gif                       1920x1080 on white (GIF scaled to 1280 wide)
- *   smart-meeting-symbol-dark.mp4                       1000x1000 on the brand dark (#151522)
- *   smart-meeting-logo-dark.mp4                         1920x1080 on the brand dark
- *   smart-meeting-symbol-transparent.mov / .webm        1000x1000 with alpha
- *   smart-meeting-logo-transparent.mov / .webm          1920x1080 with alpha
+ *   s-meet-symbol.mp4 / .gif                  1000x1000 on white
+ *   s-meet-logo.mp4 / .gif                    1920x1080 on white (GIF scaled to 1280 wide)
+ *   s-meet-symbol-dark.mp4                    1000x1000 on the brand dark (#151522)
+ *   s-meet-logo-dark.mp4                      1920x1080 on the brand dark
+ *   s-meet-symbol-transparent.mov / .webm     1000x1000 with alpha
+ *   s-meet-logo-transparent.mov / .webm       1920x1080 with alpha
  *
  * Each composition is rendered once to lossless PNG frames (out/frames/<key>), then encoded with
  * Remotion's bundled ffmpeg:
@@ -42,12 +42,12 @@ type Format = 'mp4' | 'gif' | 'mov' | 'webm';
 type Job = { key: string; composition: string; name: string; formats: Format[]; gifWidth?: number };
 
 const JOBS: Job[] = [
-  { key: 'symbol', composition: 'SmartMeetingSymbol', name: 'smart-meeting-symbol', formats: ['mp4', 'gif'] },
-  { key: 'logo', composition: 'SmartMeetingLogo', name: 'smart-meeting-logo', formats: ['mp4', 'gif'], gifWidth: 1280 },
-  { key: 'symbol-dark', composition: 'SmartMeetingSymbolDark', name: 'smart-meeting-symbol-dark', formats: ['mp4'] },
-  { key: 'logo-dark', composition: 'SmartMeetingLogoDark', name: 'smart-meeting-logo-dark', formats: ['mp4'] },
-  { key: 'symbol-transparent', composition: 'SmartMeetingSymbolTransparent', name: 'smart-meeting-symbol-transparent', formats: ['mov', 'webm'] },
-  { key: 'logo-transparent', composition: 'SmartMeetingLogoTransparent', name: 'smart-meeting-logo-transparent', formats: ['mov', 'webm'] },
+  { key: 'symbol', composition: 'SMeetSymbol', name: 's-meet-symbol', formats: ['mp4', 'gif'] },
+  { key: 'logo', composition: 'SMeetLogo', name: 's-meet-logo', formats: ['mp4', 'gif'], gifWidth: 1280 },
+  { key: 'symbol-dark', composition: 'SMeetSymbolDark', name: 's-meet-symbol-dark', formats: ['mp4'] },
+  { key: 'logo-dark', composition: 'SMeetLogoDark', name: 's-meet-logo-dark', formats: ['mp4'] },
+  { key: 'symbol-transparent', composition: 'SMeetSymbolTransparent', name: 's-meet-symbol-transparent', formats: ['mov', 'webm'] },
+  { key: 'logo-transparent', composition: 'SMeetLogoTransparent', name: 's-meet-logo-transparent', formats: ['mov', 'webm'] },
 ];
 
 const BT709 = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];

@@ -1,31 +1,45 @@
-# Smart Meeting logo and logo motion
+# S.Meet logo and logo motion
 
-The Smart Meeting logo files and two logo animations, written in TSX with [Remotion](https://www.remotion.dev).
+The S.Meet logo files and two logo animations, written in TSX with [Remotion](https://www.remotion.dev).
 
-**The symbol** is the AI orb at the centre of a meeting, with five participants around it. The orange participant is the one speaking. The colours are the brand's: teal `#1DA9C9`, orange `#F35B14` used sparingly, and dark `#151522`. The wordmark is set in [Outfit](https://github.com/Outfitio/Outfit-Fonts) and converted to outlines: "Smart" in SemiBold teal, "Meeting" in Regular.
+**The symbol** is the AI orb at the centre of a meeting. Five participants sit around it on a faint teal "table" ring, and the one who is speaking is orange, with an active-speaker ring. The orb is a glass sphere with rim light, bounce light and a two-part highlight.
+
+**The name** "S.Meet" is set in [Outfit](https://github.com/Outfitio/Outfit-Fonts) SemiBold. The S is teal, and the period is an orange dot that echoes the speaker. The slogan "a Smart meeting" is set in Outfit Regular, with "Smart" in teal to tie it back to the S. All text is converted to outlines.
+
+Colours: teal `#1DA9C9` (main), orange `#F35B14` (small accent), dark `#151522`.
 
 ## Logo files: `../brand/logo`
 
 | File | Use |
 | --- | --- |
-| `smart-meeting-logo.svg` / `.png` | Full logo, dark text, for light backgrounds (PNG is 2400 px wide) |
-| `smart-meeting-logo-white.svg` / `.png` | Full logo, white text, for dark backgrounds |
-| `smart-meeting-symbol.svg` / `.png` | Symbol only, dark participants (PNG 1024 px) |
-| `smart-meeting-symbol-white.svg` / `.png` | Symbol only, white participants |
-| `smart-meeting-app-icon.svg`, `-1024.png`, `-512.png`, `-180.png` | App icon on the brand dark |
+| `s-meet-logo.svg` / `.png` | Horizontal logo with slogan, for light backgrounds (PNG 2400 px wide) |
+| `s-meet-logo-white.svg` / `.png` | The same, for dark backgrounds |
+| `s-meet-logo-stacked.svg` / `.png` | Symbol above the name and slogan, for splash screens and social posts (PNG 1600 px wide) |
+| `s-meet-logo-stacked-white.svg` / `.png` | The same, for dark backgrounds |
+| `s-meet-symbol.svg` / `.png` | Symbol only, dark participants (PNG 1024 px) |
+| `s-meet-symbol-white.svg` / `.png` | Symbol only, white participants |
+| `s-meet-app-icon.svg`, `-1024.png`, `-512.png`, `-180.png` | App icon on the brand dark |
 
-The build also writes the app's `public/favicon.svg`, which switches to white participants when the browser is in dark mode.
+The build also writes the app's `public/favicon.svg` (which switches to white participants when the browser is in dark mode), `public/apple-touch-icon.png`, and `src/brand/brand.json` (the symbol and wordmark used in the app's top bar).
 
 ## Animations: `../brand/motion`
 
 | Animation | Size | Length | On white | On brand dark | Transparent |
 | --- | --- | --- | --- | --- | --- |
-| Symbol | 1000×1000 | 5.5 s | `smart-meeting-symbol.mp4`, `.gif` | `smart-meeting-symbol-dark.mp4` | `smart-meeting-symbol-transparent.mov`, `.webm` |
-| Full logo | 1920×1080 | 7.5 s | `smart-meeting-logo.mp4`, `.gif` (GIF at 1280×720) | `smart-meeting-logo-dark.mp4` | `smart-meeting-logo-transparent.mov`, `.webm` |
+| Symbol | 1000×1000 | 6 s | `s-meet-symbol.mp4`, `.gif` | `s-meet-symbol-dark.mp4` | `s-meet-symbol-transparent.mov`, `.webm` |
+| Full logo | 1920×1080 | 8.5 s | `s-meet-logo.mp4`, `.gif` (GIF at 1280×720) | `s-meet-logo-dark.mp4` | `s-meet-logo-transparent.mov`, `.webm` |
 
-**Symbol:** a ring of teal light condenses onto the centre, the same way the app wakes up. It blooms into the glass orb, and a sheen crosses it. The participants spiral out from behind the orb one by one. The orange one arrives last, then speaks: it pulses and sends out rings. The animation ends on the exact static logo.
+**Symbol:**
+1. A ring of teal light closes in on the centre, with a short orange comet running along it (the same wake-up as the app).
+2. The ring collapses into a seed of light, and the orb grows out of it white-hot, then cools to teal.
+3. Liquid light swirls inside the glass, the rim light draws on, a glint sparkles, and a sheen sweeps across.
+4. The participants spiral out from behind the orb one by one, each leaving a short trail.
+5. The table ring draws on between them.
+6. The speaker switches on: its active ring opens, it pulses and sends out ripples, and the orb answers with a glow.
 
-**Full logo:** the same build, large and centred. The symbol then glides into place and "Smart Meeting" rises in letter by letter. The speaker pulses once more before the hold.
+The animation ends on the exact static logo.
+
+**Full logo:** the symbol builds large in the centre, then glides into the lockup. The S rises in, the orange dot bounces into place and "Meet" follows. The slogan's letters close in from wide spacing. Then the speaker switches on, and the dot in "S.Meet" pulses with it.
 
 | Format | Use it for |
 | --- | --- |
@@ -40,7 +54,7 @@ The transparent versions use dark text, which suits light backgrounds. For dark 
 
 ```bash
 npm install
-npm run logo      # rebuild ../brand/logo, the app favicon and src/logo/wordmark.json
+npm run logo      # rebuild ../brand/logo, the app's icons and wordmark, and src/logo/wordmark.json
 npm run studio    # live preview and timeline in the browser
 npm run render    # render everything into ../brand/motion
 npm run render -- symbol logo-dark   # or only some of: symbol, logo, symbol-dark, logo-dark, symbol-transparent, logo-transparent
@@ -48,9 +62,9 @@ npm run render -- symbol logo-dark   # or only some of: symbol, logo, symbol-dar
 
 ## How it works
 
-- `src/logo/geometry.ts` holds the symbol's geometry and brand colours. Both the static files (`scripts/build-logo.mts`) and the animations read it, so they always match.
-- `scripts/build-logo.mts` lays out the wordmark with the Outfit fonts in `fonts/`, converts it to outlines, and writes the SVGs and PNGs.
+- `src/logo/geometry.ts` holds the symbol's geometry, the colours and the type settings. Both the static files and the animations read it, so they always match.
+- `scripts/build-logo.mts` lays out "S.Meet" and the slogan with the Outfit fonts in `fonts/`, glyph by glyph. It turns the period into the orange dot, converts everything to outlines, and writes the SVGs and PNGs.
 - `src/logo/AnimatedSymbol.tsx` is the symbol as a function of the frame. `src/SymbolMotion.tsx` and `src/LogoMotion.tsx` place it in the two formats.
-- `scripts/render.mts` renders lossless PNG frames, then encodes every format with Remotion's bundled ffmpeg.
+- `scripts/render.mts` renders lossless PNG frames, then encodes every format with Remotion's bundled ffmpeg. The first run downloads Remotion's headless browser (about 240 MB).
 
 Outfit is licensed under the SIL Open Font License (`fonts/OFL.txt`).

@@ -1,4 +1,4 @@
-// Canned content for the fake Smart Meeting assistant. Swap this for a real model later.
+// Canned content for the fake S.Meet assistant. Swap this for a real model later.
 
 /** What the "user" says when the mic button is used. */
 export const SPOKEN_QUESTIONS = [
@@ -39,7 +39,7 @@ const RULES: [RegExp, () => string][] = [
     () => `It’s ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} right now.`,
   ],
   [/calendar|meeting|afternoon|today|tomorrow|next call/i, () => 'You have a design review at 2:00, then a call with the marketing team at 4:30.'],
-  [/who are you|your name|what are you/i, () => 'I’m the Smart Meeting assistant. This is a UI preview, so my answers are canned for now.'],
+  [/who are you|your name|what are you/i, () => 'I’m S.Meet, your meeting assistant. This is a UI preview, so my answers are canned for now.'],
   [/thank/i, () => 'Anytime. I’ll be here for the next meeting.'],
 ]
 
