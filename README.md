@@ -1,170 +1,157 @@
 # ai-orb
 
-A glowing 3D voice-assistant orb for web projects: a glass sphere with liquid light inside, light and dark themes, and a wake animation where light runs around the screen edges and condenses into the sphere.
+A glowing 3D voice-assistant orb, built as a Vite + React + TypeScript app. It's a glass sphere with liquid light inside, with light and dark themes and an animation for every step of a conversation: waking up, listening, thinking and answering.
 
-It is UI only. The listening and speaking audio levels are simulated until you feed it real ones (see [Connecting real audio later](#connecting-real-audio-later)).
+It is UI only. Answers are canned and the voice levels are simulated. The orb is ready to be driven by a real assistant later (see [Connecting a real assistant](#connecting-a-real-assistant)).
 
-- One file, no dependencies: a Web Component (`<ai-orb>`) rendered with a single WebGL shader
-- Works in plain HTML, React 18/19, Next.js, Vite, Vue, and anything else that renders HTML
-- States: `sleeping` → wake animation → `idle` · `listening` · `thinking` · `speaking`
-- Light, dark, or `auto` (follows the OS), with a smooth crossfade between them
-
-## Files
-
-| File | What it is |
-| --- | --- |
-| `ai-orb.js` | The component. This is the only file you need. |
-| `ai-orb.d.ts` | TypeScript types for the element. |
-| `AIOrb.tsx` | React/Next.js wrapper (optional). |
-| `index.html` | Full-screen demo with simulated states, captions and a scripted conversation. |
-
-## Run the demo
+## Run it
 
 ```bash
-cd ai-orb && python3 -m http.server 5199
+npm install
+npm run dev
 ```
 
-Open http://localhost:5199. (ES modules don't load from `file://`, so it needs a local server.)
+Open http://localhost:5199 in Chrome, Edge, Firefox or Safari.
 
-Controls: **Space** wakes the orb, then toggles listen/idle · **1–4** idle / listen / think / speak · **D** scripted demo · **T** theme · **Esc** sleep. Clicking the orb works too.
-
-## What each state looks like
-
-| State | Look |
+| Command | What it does |
 | --- | --- |
-| `sleeping` | Nothing is drawn and the render loop stops (zero GPU cost). |
-| wake (animation) | A glow sweeps in from the bottom-centre and runs around the screen edges, contracts into a ring at the centre, then blooms into the sphere. |
-| `idle` | Slow churning liquid with a gentle float and breathing. |
-| `listening` | Slightly larger and cooler (more cyan). Faint rings are drawn in towards the sphere and brighten with the incoming voice level. |
-| `thinking` | Slightly smaller and more violet. The liquid swirls into a vortex and two comets orbit the rim. |
-| `speaking` | Pulses with the voice level: scale, glow, liquid turbulence and a slight wobble of the silhouette. |
-| sleep (animation) | The sphere collapses into a ring, which expands back out to the screen edges and fades. |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Type-checks, then builds static files into `dist/` |
+| `npm run preview` | Serves the built `dist/` |
+| `npm run typecheck` / `npm run lint` | TypeScript / oxlint |
 
-## Plain HTML
+The build uses relative paths, so `dist/` can be hosted from any folder or sub-path, GitHub Pages included.
 
-```html
-<script type="module" src="/ai-orb.js"></script>
+## What you can do in the app
 
-<ai-orb id="orb" theme="auto" style="position: fixed; inset: 0"></ai-orb>
+- **Wake** it with the power button, Space, or a click anywhere.
+- **Type a question** and press Enter. The orb thinks, then answers with a streamed caption.
+- **Tap the mic** to "talk". A simulated question is heard, then answered.
+- **Demo** plays a scripted two-turn conversation.
+- The chips at the top show each state on its own, and you can switch between light, dark and auto themes.
 
-<script type="module">
-  const orb = document.getElementById('orb');
-  await orb.wake('listening');   // edge glow → sphere, then listening
-  orb.state = 'thinking';
-  orb.state = 'speaking';
-  await orb.sleep();
-</script>
+Shortcuts: **Space** talk · **/** type · **1–4** states · **D** demo · **T** theme · **Esc** sleep.
+
+## The animations
+
+| Moment | What the sphere does |
+| --- | --- |
+| Wake up | Light sweeps in from the bottom and runs around the screen edges, condenses into a ring, and blooms into an **empty glass sphere**. Liquid light then **swirls in and fills it** while a sheen of light passes over the glass. |
+| Idle | Slow churning liquid, gentle floating and breathing. |
+| Listening | Slightly larger and more cyan. Faint rings are drawn in towards the sphere and brighten with the incoming voice. |
+| Thinking | A small inhale, then the sphere turns more violet and the liquid twists into a fast vortex. **Three comets on tilted 3D orbits** circle it, passing behind and in front of the glass. |
+| Answering | Starts with a **sheen sweep and a little bounce**. Then the sphere pulses with the voice: it swells, the liquid churns, the glow reaches out in lobes that follow three voice bands, and a **ring of light leaves the sphere on each syllable**. |
+| Sleep | The liquid drains, the glass folds into a ring, and the ring expands back out to the screen edges and fades. |
+
+Everything is drawn by a single WebGL fragment shader in [src/orb/shader.ts](src/orb/shader.ts).
+
+## Project structure
+
+```
+src/
+  orb/                  ← the reusable orb (copy this folder into other projects)
+    Orb.tsx             React component <Orb>
+    engine.ts           framework-free renderer + state machine (OrbEngine)
+    shader.ts           GLSL shader
+    orb.css             component styles (backgrounds, fallback)
+    index.ts            exports
+  assistant/
+    useAssistant.ts     fake assistant: listening → thinking → answering
+    replies.ts          canned answers, demo script, sample questions
+  components/           top bar, captions, composer, icons
+  App.tsx               the full-screen assistant screen
+  app.css               app styles (follow the orb's light/dark theme)
 ```
 
-Give the element a size. By default it has a 280px minimum height and fills its width. The wake glow runs around the element's own edges, so for the "around the screen" effect make it cover the viewport, as above.
+## Using the orb in another React project
 
-## React / Next.js
-
-Copy `ai-orb.js`, `ai-orb.d.ts` and `AIOrb.tsx` into one folder, for example `src/components/ai-orb/`.
+Copy `src/orb/` into the project. It has no dependencies besides React 18 or 19.
 
 ```tsx
-'use client';
-import { useRef, useState } from 'react';
-import { AIOrb, type AIOrbHandle, type AIOrbState } from '@/components/ai-orb/AIOrb';
+import { useRef } from 'react'
+import { Orb, type OrbHandle } from './orb'
 
-export default function Assistant() {
-  const [state, setState] = useState<AIOrbState>('sleeping');
+export function Assistant() {
+  const orb = useRef<OrbHandle>(null)
 
   return (
-    <AIOrb state={state} theme="auto" style={{ position: 'fixed', inset: 0 }}>
+    <Orb ref={orb} theme="auto" style={{ position: 'fixed', inset: 0 }}>
       {/* children render on top of the orb */}
-      <button onClick={() => setState('listening')}>Talk</button>
-    </AIOrb>
-  );
+      <button onClick={() => orb.current?.wake('listening')}>Wake</button>
+    </Orb>
+  )
 }
 ```
 
-Changing `state` from `sleeping` to anything else plays the wake animation, and changing it back plays the sleep animation. If you'd rather drive the orb imperatively, leave `state` undefined and use the ref:
+You can drive it with the ref: `wake()`, `setState('thinking')`, `setState('speaking')`, `sleep()`. All of them return promises that resolve when the wake or sleep animation finishes. Or pass a controlled `state` prop instead. Moving from `sleeping` to any other state plays the wake animation, and moving back plays the sleep animation.
 
-```tsx
-const orb = useRef<AIOrbHandle>(null);
-<AIOrb ref={orb} onStateChange={({ state, phase }) => console.log(state, phase)} />;
-orb.current?.wake('listening');
-orb.current?.sleep();
-```
+In Next.js, put it in a `'use client'` component.
 
-The wrapper loads the element only in the browser, so it is safe with SSR. It has been tested with React 18.3 and 19.0, and typechecks against `@types/react` 18 and 19.
+### Props
 
-## API
+| Prop | Type | Default |
+| --- | --- | --- |
+| `state` | `'sleeping' \| 'idle' \| 'listening' \| 'thinking' \| 'speaking'` | uncontrolled |
+| `theme` | `'light' \| 'dark' \| 'auto'` | `'auto'` |
+| `colors` | 1–4 hex colours (string or array). Neighbouring hues blend best. | cyan · blue · violet · magenta |
+| `orbSize` | orb radius in CSS px | responsive (48–230) |
+| `orbY` | vertical centre, 0–1 of the element's height | `0.42` |
+| `quality` | `'auto' \| 'high' \| 'medium' \| 'low'` | `'auto'` (lowers resolution on slow devices) |
+| `reflection` | floor reflection | `true` |
+| `background` | built-in light/dark gradient | `true` |
+| `onStateChange` | `({ state, phase }) => void`, where phase is `sleeping \| waking \| awake \| falling-asleep` | |
 
-### Attributes and properties
+Any other `div` props (`className`, `style`, `data-*`, events) go to the root element.
 
-| Attribute | Property | Values | Default |
-| --- | --- | --- | --- |
-| `state` | `state` | `sleeping` `idle` `listening` `thinking` `speaking` | `sleeping` |
-| `theme` | `theme` | `light` `dark` `auto` | `auto` |
-| `colors` | | 1–4 hex colours, space or comma separated. Neighbouring hues blend best; opposite hues (yellow + violet) mix to grey inside the liquid. | `#25e2f4 #3d7ff8 #8a4df6 #e341d6` |
-| `orb-size` | | orb radius in CSS px | responsive (48–230px) |
-| `orb-y` | | vertical centre, `0`–`1` (or a percentage) | `0.42` |
-| `quality` | | `auto` `high` `medium` `low` | `auto` |
-| `reflection` | | `off` hides the floor reflection | on |
-| `background` | | `none` removes the built-in gradient | on |
-| `autowake` | | wake on first connect; the value is the state to land in | off |
-
-If the markup already says `state="listening"` (or any other awake state), the orb appears without the wake animation.
-
-Read-only properties: `phase` (`sleeping` · `waking` · `awake` · `falling-asleep`), `resolvedTheme`, `level` (current audio level 0–1), and `orbBounds` (`{ x, y, r }` in CSS px). `timeScale` slows every animation down, which helps while you're designing (for example `orb.timeScale = 0.2`).
-
-### Methods
-
-| Method | Description |
-| --- | --- |
-| `wake(next = 'listening')` | Plays the wake animation if the orb is asleep, then settles into `next`. Resolves when it finishes. |
-| `sleep()` | Plays the sleep animation. Resolves when it finishes. |
-| `setLevel(value \| null)` | Feeds a real audio level from 0 to 1. Call it every frame. `null` switches back to the simulated voice. |
-
-### Events
-
-`statechange` fires whenever `state` or `phase` changes, with `detail: { state, phase }`.
+The handle (`ref`) also exposes `state`, `phase`, `level` (current voice level 0–1), `bounds` (orb centre and radius in px) and `engine`.
 
 ### Styling
 
-- `--ai-orb-bg-light` and `--ai-orb-bg-dark` set the background gradients, for example `ai-orb { --ai-orb-bg-dark: #000; }`.
-- While the element is mounted it sets `--ai-orb-cx`, `--ai-orb-cy` and `--ai-orb-r` on itself, so overlay content can line up with the orb, for example `top: calc(var(--ai-orb-cy) + var(--ai-orb-r) * 1.9)`.
-- It also sets a `resolved-theme="light|dark"` attribute you can style against: `ai-orb[resolved-theme="dark"] .caption { … }`.
-- Parts: `::part(canvas)`, `::part(background)`, `::part(background-dark)`.
+- Override the backgrounds with `--orb-bg-light` and `--orb-bg-dark`.
+- The root gets `data-theme="light|dark"`, which is the resolved theme, so your overlay can follow it.
+- The root also gets `--orb-cx`, `--orb-cy` and `--orb-r`, so overlay content can line up with the sphere, for example `top: calc(var(--orb-cy) + var(--orb-r) * 1.7)`.
 
-## Connecting real audio later
-
-When you wire up a real assistant:
+## Connecting a real assistant
 
 | Assistant event | Orb |
 | --- | --- |
 | wake word or button | `orb.wake('listening')` |
-| user is talking (microphone open) | `state = 'listening'` and `setLevel(micLevel)` |
-| request sent, waiting for the model | `state = 'thinking'` |
-| text-to-speech playing | `state = 'speaking'` and `setLevel(ttsLevel)` |
-| conversation over | `orb.sleep()` or `state = 'idle'` |
+| user is talking (microphone open) | `setState('listening')` and `setLevel(micLevel)` |
+| request sent, waiting for the model | `setState('thinking')` |
+| reply audio playing | `setState('speaking')` and `setLevel(ttsLevel)` |
+| conversation over | `orb.sleep()` or `setState('idle')` |
 
-You can get a level from any `MediaStream` (microphone) or `<audio>` element (text-to-speech output) like this:
+To get a level from a microphone `MediaStream` or a playing `<audio>` element:
 
-```js
-function followAudio(orb, source /* MediaStreamAudioSourceNode | MediaElementAudioSourceNode */) {
-  const analyser = source.context.createAnalyser();
-  analyser.fftSize = 512;
-  source.connect(analyser);
-  const data = new Uint8Array(analyser.fftSize);
-  let raf;
-  (function tick() {
-    analyser.getByteTimeDomainData(data);
-    let sum = 0;
-    for (const v of data) sum += ((v - 128) / 128) ** 2;
-    orb.setLevel(Math.min(1, Math.sqrt(sum / data.length) * 4)); // RMS, boosted
-    raf = requestAnimationFrame(tick);
-  })();
-  return () => { cancelAnimationFrame(raf); orb.setLevel(null); };
+```ts
+function followAudio(orb: OrbHandle, source: AudioNode) {
+  const analyser = source.context.createAnalyser()
+  analyser.fftSize = 512
+  source.connect(analyser)
+  const data = new Uint8Array(analyser.fftSize)
+  let raf = 0
+  const tick = () => {
+    analyser.getByteTimeDomainData(data)
+    let sum = 0
+    for (const v of data) sum += ((v - 128) / 128) ** 2
+    orb.setLevel(Math.min(1, Math.sqrt(sum / data.length) * 4)) // RMS, boosted
+    raf = requestAnimationFrame(tick)
+  }
+  tick()
+  return () => {
+    cancelAnimationFrame(raf)
+    orb.setLevel(null) // back to the simulated voice
+  }
 }
 ```
 
-## Performance and support
+The canned answers live in [src/assistant/replies.ts](src/assistant/replies.ts), and the flow in [src/assistant/useAssistant.ts](src/assistant/useAssistant.ts) is where a real API call would go.
 
-- Outside the wake/sleep animation, only the area around the orb is shaded. The rest of the canvas is skipped, and nothing renders while the orb sleeps, the tab is hidden, or the element is off screen.
-- `quality="auto"` lowers the render resolution if frames get slow. The pixel ratio is capped at 2.
+## Tips
+
+- In dev, `window.__orb` is the engine. Run `__orb.timeScale = 0.2` in the console to watch any animation in slow motion.
+- Only the area around the sphere is shaded, except during the wake and sleep animations. Nothing renders while it sleeps, while the tab is hidden, or while it's off screen.
 - `prefers-reduced-motion` gets a simple fade instead of the edge sweep, and slower motion overall.
-- WebGL 1 only, so it works in every current browser, mobile included. Without WebGL it falls back to a static CSS gradient orb.
-- If the element is removed from the page, its WebGL context is released.
+- It uses WebGL 1, so it works in all current browsers, mobile included. Without WebGL it falls back to a CSS gradient orb.
+- If `npm run dev` on Windows fails with `Cannot find module @rollup/rollup-win32-…`, delete `node_modules` and `package-lock.json`, then run `npm install` again. npm sometimes skips native packages from a lockfile made on another OS.
+- The earlier single-file Web Component version (`<ai-orb>`, no build step) is in this repo's first commit.
